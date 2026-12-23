@@ -6,6 +6,7 @@
 
 This extension for [OpenChamber](https://github.com/openchamber/openchamber) runs the [NativePHP](https://nativephp.com) app of the open project in an Android emulator on the server, shows it in the panel, lets you use it with mouse and keyboard, and reloads it when a file changes. The agent sees and uses the same phone.
 
+![Status](https://img.shields.io/badge/status-beta-e0a100?style=flat-square)
 ![OpenChamber](https://img.shields.io/badge/OpenChamber-%E2%89%A5%202.9.1-d99a5b?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)
 ![Linux](https://img.shields.io/badge/platform-Linux%20x86__64-6aa95b?style=flat-square&logo=linux&logoColor=white)
@@ -14,6 +15,9 @@ This extension for [OpenChamber](https://github.com/openchamber/openchamber) run
 <img alt="The bar, dark theme: app name, branch, Up to date with the time, Rebuild, Stop, Details" src="docs/screenshots/ready-dark.png" width="720" />
 
 </div>
+
+> [!WARNING]
+> **Beta.** The service has been tested on real NativePHP apps, but the extension has not yet had a full run inside OpenChamber. Expect rough edges, and commit your work before the first start. Found a problem? [Open an issue](https://github.com/MltStephane/openchamber-nativephp/issues).
 
 ---
 
