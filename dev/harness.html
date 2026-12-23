@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NativePHP: mock host</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; }
+  iframe { border: 0; width: 100%; height: 44px; flex: none; display: block; }
+  /* The host streams the phone here. */
+  #surface { flex: 1; min-height: 0; background: #0b0b0c; }
+</style>
+</head>
+<body>
+<iframe id="guest" src="../panel/index.html"></iframe>
+<div id="surface"></div>
+<script>
+// Mock OpenChamber host for headless captures. Fake data only: no service, no phone.
+// URL params: theme=light|dark, locale=fr|en, open=1 (details), state=see STATES below
+const params = new URLSearchParams(location.search);
+const state = params.get('state') ?? 'ready';
+document.body.style.background = params.get('theme') === 'dark' ? '#120f0e' : '#fdfcfa';
+
+const THEMES = {
+  light: { mode: 'light', tokens: { background: '#fdfcfa', elevated: '#f3f2f0', foreground: '#44443d', muted: '#696960', subtle: '#f7f6f4', border: '#e5e1debf', hover: '#0000000a', selection: '#a9998f2b', focus: '#b3501755', primary: '#b35017', mutedSurface: '#f7f6f4', elevatedForeground: '#44443d', active: '#00000014', selectionForeground: '#44443d', primaryForeground: '#ffffff', primaryText: '#934113', successText: '#496a2f', warningText: '#785c12', errorText: '#a04037', infoText: '#2761a7', success: '#517734', warning: '#886914', error: '#b7493f', info: '#2c6ebd', font: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif', mono: 'ui-monospace, "SFMono-Regular", "Menlo", "Cascadia Mono", "Segoe UI Mono", monospace', radius: '0.5625rem' } },
+  dark: { mode: 'dark', tokens: { background: '#120f0e', elevated: '#1b1918', foreground: '#dbd7cc', muted: '#949187', subtle: '#171616', border: '#242323bf', hover: '#ffffff0f', selection: '#c8c6c52b', focus: '#da7c4755', primary: '#da7c47', mutedSurface: '#0e0c0b', elevatedForeground: '#dbd7cc', active: '#ffffff1a', selectionForeground: '#dbd7cc', primaryForeground: '#000000', primaryText: '#e2996f', successText: '#76ad4f', warningText: '#c8841b', errorText: '#e17768', infoText: '#479fe6', success: '#76ad4f', warning: '#c67f13', error: '#da5b4a', info: '#479fe6', font: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif', mono: 'ui-monospace, "SFMono-Regular", "Menlo", "Cascadia Mono", "Segoe UI Mono", monospace', radius: '0.5625rem' } },
+};
+
+const app = (name, branch, path = `/home/demo/Projets/${name.toLowerCase()}`) => ({ path, name, branch, hasAndroidProject: true });
+const boutique = app('Boutique', 'feature/liste-de-courses');
+const blog = app('Blog', 'main');
+const command = (id, text, values = {}) => ({ id, ok: false, params: values, fix: { kind: 'command', command: text } });
+const failure = (code, recovery, message, lines) => ({ phase: 'error', code, recovery, message, lines });
+const step = (phase, seconds) => ({ state: { phase, since: Date.now() - seconds * 1000 } });
+const ready = { phase: 'ready', updatedAt: new Date(2026, 0, 1, 17, 49).getTime() };
+const stopped = (reason = null) => ({ phase: 'stopped', reason });
+
+const STATES = {
+  none: { active: null, candidates: [], state: stopped() },
+  stopped: { active: null, state: stopped() },
+  idle: { state: stopped('idle') },
+  missing: { active: null, state: stopped(), prerequisites: [
+    { id: 'xcb', ok: false, params: {}, fix: { kind: 'download' } },
+    command('phpVersion', 'cd /home/demo/Projets/boutique && php artisan native:install android --force', { locked: '8.4', installed: '8.5' }),
+    command('env', 'cd /home/demo/Projets/boutique && cp .env.example .env && php artisan key:generate'),
+  ] },
+  project: { active: null, state: stopped(), candidates: [{ ...boutique, hasAndroidProject: false }] },
+  booting: step('booting', 42),
+  building: step('building', 205),
+  launching: step('launching', 71),
+  reloading: step('reloading', 1),
+  ready: {},
+  rebuild: { needsRebuild: true },
+  several: { candidates: [boutique, app('Boutique Pro', 'main')] },
+  elsewhere: { candidates: [blog] },
+  long: { active: app('Association des parents du quartier', 'feature/inscription-par-lien-magique-et-code'), needsRebuild: true },
+  error: { state: failure('buildFailed', 'rebuild', 'Gradle build failed.', [
+    "e: file:///home/demo/Projets/boutique/nativephp/android/app/src/main/java/com/nativephp/mobile/Broken.kt:2:21 Return type mismatch: expected 'kotlin.Int', actual 'kotlin.String'.",
+    'FAILURE: Build failed with an exception.', '* What went wrong:', "Execution failed for task ':app:compileDebugKotlin'.", 'BUILD FAILED in 23s',
+  ]) },
+  crash: { state: failure('appCrashed', 'relaunch', '', ['FATAL EXCEPTION: main', 'Process: app.boutique, PID: 4395']) },
+};
+const answer = { active: boutique, candidates: [boutique], prerequisites: [], needsRebuild: false, downloading: false, state: ready, ...STATES[state] };
+const logs = {
+  laravel: ['[2026-01-01 17:48:02] local.ERROR: Undefined variable $items (View: resources/views/native/list.blade.php)'],
+  crashes: [],
+  build: ['> Task :app:mergeDebugResources', '> Task :app:compileDebugKotlin', '> Task :app:dexBuilderDebug'],
+};
+
+const guest = document.getElementById('guest');
+const env = { channel: 'openchamber.sdk', v: 1 };
+const reply = (id, payload) => guest.contentWindow.postMessage({ ...env, type: 'result', id, ok: true, ...(payload ? { payload } : {}) }, '*');
+const fail = (id, code, error) => guest.contentWindow.postMessage({ ...env, type: 'result', id, ok: false, code, error }, '*');
+window.calls = [];
+window.other = [];
+
+window.addEventListener('message', (event) => {
+  const m = event.data;
+  if (!m || m.channel !== 'openchamber.sdk') return;
+  if (m.type === 'hello') {
+    guest.contentWindow.postMessage({ ...env, type: 'ready', payload: {
+      theme: THEMES[params.get('theme') ?? 'light'], locale: params.get('locale') ?? 'fr', directory: answer.candidates[0]?.path ?? '/home/demo/Projets/blog',
+      session: null, surface: 'panel', connection: { connected: false, account: '' }, settings: {}, item: null,
+    } }, '*');
+    if (params.get('open') === '1') setTimeout(() => guest.contentDocument.querySelector('[data-fk="details"]')?.click(), 300);
+    return;
+  }
+  if (m.type === 'service-request') {
+    const { method, path } = m.payload;
+    if (state === 'loading') return;
+    if (state === 'down') return reply(m.id, { status: 502, body: 'Service unavailable' });
+    if (method === 'GET') return reply(m.id, { status: 200, body: JSON.stringify(path === '/logs' ? logs : answer) });
+    window.calls.push(m.payload);
+    if (path === '/start' && state === 'project') return reply(m.id, { status: 409, body: '{"code":"needsProject"}' });
+    if (path === '/start' && state === 'missing') return reply(m.id, { status: 409, body: '{"code":"prerequisites"}' });
+    return reply(m.id, { status: 200, body: '{}' });
+  }
+  window.other.push(m);
+  if (m.type === 'resize') {
+    // As OpenChamber: at most half of the panel.
+    guest.style.height = `${Math.min(m.payload.height, innerHeight / 2)}px`;
+    return m.id && reply(m.id);
+  }
+  if (m.type === 'toast') return reply(m.id);
+  if (m.id) fail(m.id, 'UNSUPPORTED', `Mock host: ${m.type} not implemented`);
+});
+</script>
+</body>
+</html>

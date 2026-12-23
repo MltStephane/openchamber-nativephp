@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Tokens. Colours come from the OpenChamber theme (--oc-*), set by applyHostReady. Contrast: see DESIGN.md. */
+  :root {
+    --native-fg: var(--oc-fg);
+    --native-muted: var(--oc-muted);
+    --native-accent: var(--oc-primary-text);
+    --native-primary: var(--oc-primary);
+    --native-primary-on: var(--oc-primary-fg);
+    --native-success: var(--oc-success-text);
+    --native-warning: var(--oc-warning-text);
+    --native-error: var(--oc-error-text);
+    --native-bg: var(--oc-bg);
+    --native-surface: var(--oc-muted-surface);
+    --native-line: var(--oc-border);
+    --native-hover: var(--oc-hover);
+
+    --native-font: var(--oc-font, system-ui, sans-serif);
+    --native-mono: var(--oc-mono, ui-monospace, monospace);
+    --native-text-sm: 12px;
+    --native-text-md: 13px;
+
+    --native-space-1: 4px;
+    --native-space-2: 8px;
+    --native-space-3: 12px;
+    --native-radius: 8px;
+
+    --native-bar: 44px;
+    /* Hit targets: compact with a mouse, 44 px on touch screens. */
+    --native-target: 28px;
+  }
+  @media (pointer: coarse) { :root { --native-target: 44px; } }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; overflow: hidden; font-family: var(--native-font); font-size: var(--native-text-md); line-height: 1.4; color: var(--native-fg); background: var(--native-bg); }
+  h2, p, ul, pre { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  button, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--native-accent); outline-offset: -2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  #root { display: flex; flex-direction: column; height: 100%; }
+
+  /* Bar: the name gives way first in length, the branch first in presence, never the state nor the buttons. */
+  .bar { flex: none; display: flex; align-items: center; gap: var(--native-space-2); height: var(--native-bar); padding: 0 var(--native-space-2) 0 var(--native-space-3); border-bottom: 1px solid var(--native-line); white-space: nowrap; }
+  /* Takes what the state and the buttons leave, up to its own length. */
+  .identity { flex: 1 1 0; min-width: 0; max-width: max-content; overflow: hidden; display: flex; align-items: center; gap: inherit; }
+  .app-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 650; }
+  .app-select { flex: 0 1 auto; min-width: 0; height: var(--native-target); padding: 0 var(--native-space-1); border: 1px solid var(--native-line); border-radius: var(--native-radius); background: var(--native-bg); font-weight: 650; }
+  .branch { flex: 0 100000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--native-muted); font-size: var(--native-text-sm); }
+  .badge { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 1px 6px; border-radius: 5px; background: var(--native-surface); box-shadow: inset 0 0 0 1px var(--native-line); color: var(--native-muted); font-size: 11px; font-weight: 600; }
+  .status { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; color: var(--native-muted); }
+  .status-text { overflow: hidden; text-overflow: ellipsis; }
+  .status.tone-busy { color: var(--native-fg); }
+  .status.tone-success { color: var(--native-success); }
+  .status.tone-warning { color: var(--native-warning); }
+  .status.tone-error { color: var(--native-error); }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .tone-busy .dot { background: var(--native-accent); }
+  .timer { flex: none; color: var(--native-muted); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tone-busy .dot { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: 0.35; } }
+  }
+
+  .controls { flex: none; display: flex; align-items: center; gap: var(--native-space-1); margin-inline-start: auto; }
+  .button { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: var(--native-target); min-height: var(--native-target); padding: 0 10px; border: 1px solid var(--native-line); border-radius: var(--native-radius); background: none; font-size: var(--native-text-sm); font-weight: 600; cursor: pointer; }
+  .button svg { width: 14px; height: 14px; }
+  .button:hover { background: var(--native-hover); }
+  .button.is-primary { border-color: transparent; background: var(--native-primary); color: var(--native-primary-on); }
+  .button.is-primary:hover { background: color-mix(in srgb, var(--native-primary) 90%, var(--native-fg)); }
+  .button:disabled { color: var(--native-muted); cursor: default; background: none; }
+  .button.has-icon:not(.is-primary, .disclosure) svg { display: none; }
+  .button.disclosure { border-color: transparent; padding: 0 var(--native-space-1); color: var(--native-muted); }
+  .disclosure[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+  /* The bar already says it. */
+  @media (min-width: 560px) { .full-status { display: none; } }
+  @media (max-width: 559px) { .branch { display: none; } }
+  @media (max-width: 559px) {
+    /* Icons only, except Start: the state keeps the room. */
+    .bar { gap: 6px; padding-inline: var(--native-space-2) var(--native-space-1); }
+    .status { font-size: var(--native-text-sm); }
+    .app-select { min-width: var(--native-target); }
+    .controls { gap: 2px; }
+    .button.has-icon:not([data-fk="start"]) { padding: 0; }
+    .button.has-icon:not([data-fk="start"]) svg { display: block; }
+    .button.has-icon:not([data-fk="start"]) .button-text { display: none; }
+  }
+  /* Three 44 px targets leave little: the gaps go before the state does. */
+  @media (max-width: 359px) and (pointer: coarse) { .bar { gap: 4px; padding-inline: 4px 0; } .controls { gap: 0; } }
+
+  /* Details */
+  .details { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--native-space-3); padding: var(--native-space-3); }
+  .details > * { flex: none; }
+  .details h2 { font-size: var(--native-text-sm); font-weight: 600; color: var(--native-muted); margin-bottom: var(--native-space-1); }
+  .details p { max-width: 72ch; overflow-wrap: anywhere; }
+  .failure { color: var(--native-error); }
+  .needs ul { display: flex; flex-direction: column; gap: var(--native-space-3); }
+  .needs li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .command { display: flex; align-items: stretch; gap: var(--native-space-1); max-width: 100%; }
+  .command code, .log pre { border-radius: var(--native-radius); background: var(--native-surface); box-shadow: inset 0 0 0 1px var(--native-line); font-family: var(--native-mono); font-size: var(--native-text-sm); }
+  .command code { min-width: 0; padding: 6px var(--native-space-2); overflow-wrap: anywhere; user-select: all; }
+  .log pre { max-height: 240px; overflow: auto; padding: var(--native-space-2); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+  .question h2 { font-size: var(--native-text-md); color: var(--native-fg); }
+  .choices { display: flex; flex-wrap: wrap; gap: var(--native-space-2); margin-top: var(--native-space-3); }
+</style>
+</head>
+<body><div id="root"></div><p id="live" class="sr-only" role="status" aria-live="polite"></p><script src="./main.js"></script></body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "name": "openchamber-nativephp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:panel && npm run build:service && npm run build:plugin",
+    "build:panel": "npx -y bun@1 node_modules/@openchamber/sdk/scripts/bundle-guest.ts panel/main.ts panel/main.js",
+    "build:service": "npx -y bun@1 node_modules/@openchamber/sdk/scripts/bundle-guest.ts --node service/main.ts service/main.js && node scripts/strip-paths.mjs service/main.js",
+    "build:plugin": "npx -y bun@1 node_modules/@openchamber/sdk/scripts/bundle-guest.ts --node plugin/index.ts plugin/index.js",
+    "typecheck": "npx -y -p typescript@5 tsc -p .",
+    "check": "npx -y bun@1 node_modules/@openchamber/sdk/scripts/check-guest.ts",
+    "test": "node --test 'test/*.test.ts'"
+  },
+  "openchamber": {
+    "apiVersion": 1,
+    "engines": {
+      "openchamber": ">=2.9.1"
+    },
+    "id": "nativephp",
+    "name": "NativePHP",
+    "icon": "smartphone",
+    "contributes": {
+      "panel": {
+        "id": "nativephp",
+        "name": "NativePHP",
+        "icon": "smartphone",
+        "entry": "panel/index.html",
+        "dock": "top",
+        "size": 44
+      },
+      "service": {
+        "entry": "service/main.js",
+        "runtime": "host",
+        "surface": true,
+        "keepRunning": true,
+        "permissions": {
+          "exec": ["adb", "emulator", "php", "composer", "java", "tar", "apt-get", "dpkg-deb"]
+        }
+      },
+      "opencodePlugin": "plugin"
+    }
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.13.0",
+    "@openchamber/sdk": "2.9.1-canary.20261207.50"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11"
+  }
+}
